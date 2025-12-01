@@ -480,8 +480,14 @@ export function ChatInterface({
 
   // Listen for action completions from Goals page
   useEffect(() => {
-    const handleActionCompleted = async (event: CustomEvent) => {
-      const { actionId, milestoneId, goalId, progressLogged } = event.detail;
+    const handleActionCompleted = async (event: Event) => {
+      const customEvent = event as CustomEvent<{
+        actionId: string;
+        milestoneId: string;
+        goalId: string;
+        progressLogged: boolean;
+      }>;
+      const { actionId, milestoneId, goalId, progressLogged } = customEvent.detail;
       
       // If action was completed from Goals page, refresh messages and show notification
       if (progressLogged && goalId) {

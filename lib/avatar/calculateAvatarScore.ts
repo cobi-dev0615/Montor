@@ -107,8 +107,8 @@ export async function calculateAvatarScore(
     .eq('user_id', userId)
     .eq('is_deleted', false)
 
-  const activeGoals = goals?.filter(g => g.status === 'active') || []
-  const completedGoals = goals?.filter(g => g.status === 'completed') || []
+  const activeGoals = (goals || []).filter((g: { id: string; status: string }) => g.status === 'active')
+  const completedGoals = (goals || []).filter((g: { id: string; status: string }) => g.status === 'completed')
 
   // Calculate goal completion percentage for active goals
   let goalCompletionPercentage = 0
@@ -129,13 +129,16 @@ export async function calculateAvatarScore(
   // - Recent activity: 10% (0-100 points) - based on last 7 days activity
   
   // Progress points: 200 total_progress points = 400 score (max)
-  const progressPointsScore = Math.min(400, ((userData.total_progress || 0) / 200) * 400)
+  const totalProgress = (userData as { total_progress?: number })?.total_progress || 0
+  const consistencyStreak = (userData as { consistency_streak?: number })?.consistency_streak || 0
+  
+  const progressPointsScore = Math.min(400, (totalProgress / 200) * 400)
   
   // Goal completion: 100% completion = 300 score
   const goalCompletionScore = (goalCompletionPercentage / 100) * 300
   
   // Streak: 30 days = 200 score (max)
-  const streakScore = Math.min(200, ((userData.consistency_streak || 0) / 30) * 200)
+  const streakScore = Math.min(200, (consistencyStreak / 30) * 200)
   
   // Activity: 5+ days activity = 100 score
   const activityScore = recentActivityScore
@@ -153,13 +156,19 @@ export async function calculateAvatarScore(
     .select('level, stage_name, min_progress_points')
     .order('level', { ascending: true })
 
+  const typedAvatarStages = (avatarStages || []) as Array<{
+    level: number;
+    stage_name: string;
+    min_progress_points: number;
+  }>
+
   // Determine avatar level based on total score AND progress points
   // Use the higher of: score-based level OR points-based level
   // This ensures avatar reflects both overall progress and recent activity
   let newLevel = 1
   let newStage = 'seed'
 
-  if (avatarStages && avatarStages.length > 0) {
+  if (typedAvatarStages && typedAvatarStages.length > 0) {
     // Method 1: Score-based level (considers all factors)
     let scoreBasedLevel = 1
     if (totalScore >= 801) {
@@ -176,8 +185,8 @@ export async function calculateAvatarScore(
 
     // Method 2: Points-based level (legacy method, ensures minimum level)
     const pointsBasedResult = calculateAvatarFromPoints(
-      userData.total_progress || 0,
-      avatarStages
+      totalProgress,
+      typedAvatarStages
     )
 
     // Use the higher level to prevent regression below earned level
@@ -198,7 +207,7 @@ export async function calculateAvatarScore(
     newLevel = Math.max(1, Math.min(5, newLevel))
 
     // Find matching stage
-    const targetStage = avatarStages.find(s => s.level === newLevel)
+    const targetStage = typedAvatarStages.find(s => s.level === newLevel)
     if (targetStage) {
       newStage = targetStage.stage_name
     }
@@ -213,9 +222,9 @@ export async function calculateAvatarScore(
     level: newLevel,
     stage: newStage,
     factors: {
-      totalProgressPoints: userData.total_progress || 0,
+      totalProgressPoints: totalProgress,
       goalCompletionPercentage,
-      consistencyStreak: userData.consistency_streak || 0,
+      consistencyStreak: consistencyStreak,
       recentActivityScore,
       totalGoalsCompleted: completedGoals.length,
       activeGoalsCount: activeGoals.length,

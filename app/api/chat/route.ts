@@ -268,7 +268,8 @@ IMPORTANTE: Sua resposta DEVE estar em PORTUGUÊS BRASILEIRO e:
           }
         }
 
-          // Calculate progress statistics
+        // Calculate progress statistics if milestones exist
+        if (milestones && milestones.length > 0) {
           const totalMilestones = milestones.length
           const completedMilestones = milestones.filter(m => m.status === 'completed').length
           
@@ -365,8 +366,8 @@ NÃO se envolva em conversa geral. Foque APENAS em guiá-los para criar um plano
     }
 
     // Detect keyword before processing
-    const keyword = detectKeyword(message)
-    const normalizedMessage = message.toLowerCase().trim()
+    const keyword = detectKeyword(message);
+    const normalizedMessage = message.toLowerCase().trim();
     const positiveConfirmations = [
       'sim',
       'claro',
@@ -1010,16 +1011,16 @@ IMPORTANTE:
         pointsEarned: 5,
       } : null,
       keywordDetected: keyword,
-    })
+    });
   } catch (error: any) {
-    console.error('Chat API error:', error)
+    console.error('Chat API error:', error);
     
     // Handle OpenAI API errors
     if (error instanceof Error && error.message.includes('API key')) {
       return NextResponse.json(
         { error: 'Chave da API OpenAI não configurada' },
         { status: 500 }
-      )
+      );
     }
 
     // Handle geographic restriction error
@@ -1031,7 +1032,7 @@ IMPORTANTE:
           error: 'Serviço não disponível na sua região. A API da OpenAI não está disponível no seu país ou região no momento. Por favor, entre em contato com o suporte para mais informações.' 
         },
         { status: 403 }
-      )
+      );
     }
 
     // Handle other OpenAI API errors
@@ -1041,13 +1042,13 @@ IMPORTANTE:
           error: error?.error?.message || error?.message || 'Erro ao acessar o serviço de IA. Por favor, tente novamente mais tarde.' 
         },
         { status: error.status || 500 }
-      )
+      );
     }
 
     return NextResponse.json(
       { error: 'Erro interno do servidor. Por favor, tente novamente mais tarde.', details: error instanceof Error ? error.message : 'Erro desconhecido' },
       { status: 500 }
-    )
+    );
   }
 }
 

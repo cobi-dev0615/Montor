@@ -23,7 +23,16 @@ export async function getNextAction(
     .eq('is_deleted', false)
     .single()
 
-  if (!goal || goal.status === 'completed') {
+  if (!goal) {
+    return {
+      action: null,
+      milestone: null,
+      goalCompleted: true,
+    }
+  }
+
+  const goalStatus = (goal as unknown as { status?: string })?.status
+  if (goalStatus === 'completed') {
     return {
       action: null,
       milestone: null,
@@ -47,8 +56,15 @@ export async function getNextAction(
     }
   }
 
+  // Type assertion for milestones array
+  const typedMilestones = milestones as Array<{
+    id: string;
+    status: string;
+    [key: string]: any;
+  }>
+
   // Find first milestone with pending actions
-  for (const milestone of milestones) {
+  for (const milestone of typedMilestones) {
     // Skip completed milestones
     if (milestone.status === 'completed') {
       continue
@@ -74,12 +90,12 @@ export async function getNextAction(
   }
 
   // No pending actions found - check if all milestones are completed
-  const allMilestonesCompleted = milestones.every(m => m.status === 'completed')
+  const allMilestonesCompleted = typedMilestones.every(m => m.status === 'completed')
   
   if (allMilestonesCompleted) {
     // Mark goal as completed
-    await supabase
-      .from('goals')
+    await (supabase
+      .from('goals') as any)
       .update({
         status: 'completed',
         updated_at: new Date().toISOString(),
